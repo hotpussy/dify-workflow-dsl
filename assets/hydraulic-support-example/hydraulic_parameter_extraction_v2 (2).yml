@@ -1,0 +1,622 @@
+app:
+  description: 煤矿液压支架技术协议 AI 参数提取 V2 工程测试版（线性可导入）
+  icon: "🏗️"
+  icon_background: '#E8F5E9'
+  mode: workflow
+  name: 液压支架参数提取V2
+  use_icon_as_answer_icon: false
+kind: app
+version: '0.1.5'
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: 后端 API Base URL
+    id: env-api-base-url-001
+    name: API_BASE_URL
+    selector:
+    - env
+    - API_BASE_URL
+    value: http://127.0.0.1:8000
+    value_type: string
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .DOCX
+      - .DOC
+      - .PDF
+      allowed_file_types:
+      - document
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: true
+      fileUploadConfig:
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 50
+        image_file_size_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 5
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        sourceType: start
+        targetType: document-extractor
+      id: e1-start-doc
+      source: '100001'
+      sourceHandle: source
+      target: '100002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: document-extractor
+        targetType: code
+      id: e2-doc-norm
+      source: '100002'
+      sourceHandle: source
+      target: '100003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: code
+        targetType: http-request
+      id: e3-norm-frames
+      source: '100003'
+      sourceHandle: source
+      target: '100004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: http-request
+        targetType: http-request
+      id: e4-frames-params
+      source: '100004'
+      sourceHandle: source
+      target: '100005'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: http-request
+        targetType: llm
+      id: e5-params-detect
+      source: '100005'
+      sourceHandle: source
+      target: '100006'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: llm
+        targetType: code
+      id: e6-detect-prep
+      source: '100006'
+      sourceHandle: source
+      target: '100007'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: code
+        targetType: llm
+      id: e7-prep-extract
+      source: '100007'
+      sourceHandle: source
+      target: '100008'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: llm
+        targetType: code
+      id: e8-extract-parse
+      source: '100008'
+      sourceHandle: source
+      target: '100009'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: code
+        targetType: http-request
+      id: e9-parse-insert
+      source: '100009'
+      sourceHandle: source
+      target: '100010'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        sourceType: http-request
+        targetType: end
+      id: e10-insert-end
+      source: '100010'
+      sourceHandle: source
+      target: '100011'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 上传技术协议文档并填写项目编号
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions:
+          - .docx
+          - .doc
+          - .pdf
+          allowed_file_types:
+          - document
+          allowed_file_upload_methods:
+          - local_file
+          - remote_url
+          label: 技术协议文档
+          max_length: 5
+          required: true
+          type: file-list
+          variable: files
+        - label: 项目编号
+          max_length: 64
+          options: []
+          required: false
+          type: text-input
+          variable: project_no
+        - label: 原始文件名
+          max_length: 256
+          options: []
+          required: false
+          type: text-input
+          variable: original_filename
+      height: 160
+      id: '100001'
+      position:
+        x: 40
+        y: 300
+      positionAbsolute:
+        x: 40
+        y: 300
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 解析 Word/PDF 全文
+        is_array_file: true
+        selected: false
+        title: 文档解析
+        type: document-extractor
+        variable_selector:
+        - '100001'
+        - files
+      height: 90
+      id: '100002'
+      position:
+        x: 340
+        y: 320
+      positionAbsolute:
+        x: 340
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "def main(text, project_no=\"\", original_filename=\"\"):\n    if isinstance(text, list):\n        full_text = \"\\n\\n\".join([str(t) for t in text if t])\n    else:\n        full_text = str(text or \"\")\n    import re\n    full_text = re.sub(r'\\n{3,}', '\\n\\n', full_text).strip()\n    MAX = 60000\n    truncated = False\n    if len(full_text) > MAX:\n        full_text = full_text[:MAX]\n        truncated = True\n    return {\n        \"full_text\": full_text,\n        \"char_count\": len(full_text),\n        \"truncated\": truncated,\n        \"project_no\": project_no or \"\",\n        \"original_filename\": original_filename or \"uploaded_document\",\n    }\n"
+        code_language: python3
+        desc: 标准化全文
+        outputs:
+          full_text:
+            children: null
+            type: string
+          char_count:
+            children: null
+            type: number
+          truncated:
+            children: null
+            type: boolean
+          project_no:
+            children: null
+            type: string
+          original_filename:
+            children: null
+            type: string
+        selected: false
+        title: 文档标准化
+        type: code
+        variables:
+        - value_selector:
+          - '100002'
+          - text
+          variable: text
+        - value_selector:
+          - '100001'
+          - project_no
+          variable: project_no
+        - value_selector:
+          - '100001'
+          - original_filename
+          variable: original_filename
+      height: 54
+      id: '100003'
+      position:
+        x: 640
+        y: 320
+      positionAbsolute:
+        x: 640
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: 获取架型列表
+        headers: ''
+        method: get
+        params: ''
+        selected: false
+        timeout:
+          max_connect_timeout: 30
+          max_read_timeout: 60
+          max_write_timeout: 30
+        title: 获取架型列表
+        type: http-request
+        url: '{{#env.API_BASE_URL#}}/api/v1/frame-types'
+        variables: []
+      height: 90
+      id: '100004'
+      position:
+        x: 940
+        y: 260
+      positionAbsolute:
+        x: 940
+        y: 260
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        desc: 获取参数定义
+        headers: ''
+        method: get
+        params: ''
+        selected: false
+        timeout:
+          max_connect_timeout: 30
+          max_read_timeout: 120
+          max_write_timeout: 30
+        title: 获取参数定义
+        type: http-request
+        url: '{{#env.API_BASE_URL#}}/api/v1/parameter-definitions?is_active=1'
+        variables: []
+      height: 90
+      id: '100005'
+      position:
+        x: 940
+        y: 400
+      positionAbsolute:
+        x: 940
+        y: 400
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: AI识别文档中的架型
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: gpt-4o-mini
+          provider: openai
+        prompt_template:
+        - id: p-sys-detect
+          role: system
+          text: "你是煤矿液压支架技术协议分析专家。请判断文档中涉及了哪些架型。\n\n规则：\n1. 必须从候选列表中选择，严禁自创\n2. 根据技术描述判断，例如\"基本支架\"→中部支架\n3. 只输出 JSON 数组，不要其他内容\n\n输出示例：\n[\"中部支架\", \"端头支架\"]\n"
+        - id: p-user-detect
+          role: user
+          text: "候选架型：\n{{#100004.body#}}\n\n文档内容：\n{{#100003.full_text#}}\n"
+        selected: false
+        title: AI识别架型
+        type: llm
+        variables: []
+        vision:
+          configs:
+            detail: high
+          enabled: false
+      height: 90
+      id: '100006'
+      position:
+        x: 1240
+        y: 320
+      positionAbsolute:
+        x: 1240
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "import json\nimport re\n\ndef main(llm_text, frame_types_body, param_defs_body, full_text, project_no, original_filename):\n    detected = []\n    text = (llm_text or \"\").strip()\n    if text.startswith(\"```\"):\n        lines = text.split(\"\\n\")\n        if lines[0].startswith(\"```\"):\n            lines = lines[1:]\n        if lines and lines[-1].startswith(\"```\"):\n            lines = lines[:-1]\n        text = \"\\n\".join(lines)\n    m = re.search(r'\\[.*?\\]', text, re.DOTALL)\n    if m:\n        try:\n            detected = [x for x in json.loads(m.group()) if isinstance(x, str)]\n        except Exception:\n            detected = []\n\n    try:\n        frames = json.loads(frame_types_body) if frame_types_body else []\n        if isinstance(frames, dict):\n            frames = frames.get(\"data\") or frames.get(\"items\") or []\n    except Exception:\n        frames = []\n\n    name_to_id = {}\n    common_id = None\n    for ft in frames:\n        if not isinstance(ft, dict):\n            continue\n        name = ft.get(\"type_name\") or ft.get(\"name\") or \"\"\n        fid = str(ft.get(\"id\") or \"\")\n        if ft.get(\"is_common\") == 1 or \"通用\" in name:\n            common_id = fid\n        else:\n            name_to_id[name] = fid\n\n    try:\n        defs = json.loads(param_defs_body) if param_defs_body else []\n        if isinstance(defs, dict):\n            defs = defs.get(\"data\") or defs.get(\"items\") or []\n    except Exception:\n        defs = []\n\n    selected = []\n    for d in defs:\n        if not isinstance(d, dict):\n            continue\n        ft = str(d.get(\"frame_type\") or \"\")\n        item = {\n            \"db_id\": d.get(\"id\"),\n            \"level_1\": d.get(\"level_1\") or \"\",\n            \"level_2\": d.get(\"level_2\") or \"\",\n            \"level_3\": d.get(\"level_3\") or \"\",\n        }\n        if common_id and ft == common_id and len([x for x in selected if x.get(\"_g\") == \"c\"]) < 50:\n            item[\"_g\"] = \"c\"\n            selected.append(item)\n        elif detected and ft == name_to_id.get(detected[0], \"\") and len([x for x in selected if x.get(\"_g\") == \"f\"]) < 50:\n            item[\"_g\"] = \"f\"\n            selected.append(item)\n\n    lines = []\n    for i, p in enumerate(selected, 1):\n        display = f\"{p['level_1']} / {p['level_2']}\"\n        if p.get(\"level_3\"):\n            display += f\" / {p['level_3']}\"\n        lines.append(f\"  [{i}] {display}\")\n\n    param_list_text = \"\\n\".join(lines) if lines else \"(无参数)\"\n\n    return {\n        \"detected_frames\": detected,\n        \"param_list_text\": param_list_text,\n        \"param_count\": len(selected),\n        \"params_json\": json.dumps(selected, ensure_ascii=False),\n        \"full_text\": full_text or \"\",\n        \"project_no\": project_no or \"\",\n        \"original_filename\": original_filename or \"\",\n    }\n"
+        code_language: python3
+        desc: 解析架型并准备首批参数（工程测试限量）
+        outputs:
+          detected_frames:
+            children: null
+            type: array[string]
+          param_list_text:
+            children: null
+            type: string
+          param_count:
+            children: null
+            type: number
+          params_json:
+            children: null
+            type: string
+          full_text:
+            children: null
+            type: string
+          project_no:
+            children: null
+            type: string
+          original_filename:
+            children: null
+            type: string
+        selected: false
+        title: 准备参数批次
+        type: code
+        variables:
+        - value_selector:
+          - '100006'
+          - text
+          variable: llm_text
+        - value_selector:
+          - '100004'
+          - body
+          variable: frame_types_body
+        - value_selector:
+          - '100005'
+          - body
+          variable: param_defs_body
+        - value_selector:
+          - '100003'
+          - full_text
+          variable: full_text
+        - value_selector:
+          - '100003'
+          - project_no
+          variable: project_no
+        - value_selector:
+          - '100003'
+          - original_filename
+          variable: original_filename
+      height: 54
+      id: '100007'
+      position:
+        x: 1540
+        y: 320
+      positionAbsolute:
+        x: 1540
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 提取参数值
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: gpt-4o-mini
+          provider: openai
+        prompt_template:
+        - id: p-sys-extract
+          role: system
+          text: "你是煤矿液压支架技术协议分析专家。根据参数模板在文档中查找每个参数的值。\n\n必须严格输出 JSON：\n```json\n{\"filled\": [{\"template_id\": 1, \"value\": \"找到的值\", \"found\": true}, {\"template_id\": 2, \"value\": \"\", \"found\": false}]}\n```\n\n规则：\n- 只填文档中明确存在的值，绝不猜测\n- 表格优先\n- 保留原文格式\n- 每个模板参数都必须有对应结果\n"
+        - id: p-user-extract
+          role: user
+          text: "参数数量：{{#100007.param_count#}}\n\n参数模板：\n{{#100007.param_list_text#}}\n\n文档内容：\n{{#100007.full_text#}}\n"
+        selected: false
+        title: AI参数提取
+        type: llm
+        variables: []
+        vision:
+          configs:
+            detail: high
+          enabled: false
+      height: 90
+      id: '100008'
+      position:
+        x: 1840
+        y: 320
+      positionAbsolute:
+        x: 1840
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "import json\nimport re\n\ndef main(llm_text, params_json, project_no, original_filename, detected_frames):\n    try:\n        params = json.loads(params_json) if params_json else []\n    except Exception:\n        params = []\n    idx_to_db = {}\n    for i, p in enumerate(params, 1):\n        if isinstance(p, dict) and p.get(\"db_id\") is not None:\n            idx_to_db[i] = p[\"db_id\"]\n\n    text = (llm_text or \"\").strip()\n    if text.startswith(\"```\"):\n        lines = text.split(\"\\n\")\n        if lines[0].startswith(\"```\"):\n            lines = lines[1:]\n        if lines and lines[-1].startswith(\"```\"):\n            lines = lines[:-1]\n        text = \"\\n\".join(lines)\n\n    filled = []\n    try:\n        data = json.loads(text)\n        filled = data.get(\"filled\", [])\n    except Exception:\n        m = re.search(r'\\{\\s*\"filled\"\\s*:\\s*\\[.*?\\]\\s*\\}', text, re.DOTALL)\n        if m:\n            try:\n                filled = json.loads(m.group()).get(\"filled\", [])\n            except Exception:\n                pass\n\n    values = []\n    for item in filled:\n        if not isinstance(item, dict):\n            continue\n        try:\n            tid = int(item.get(\"template_id\"))\n        except Exception:\n            continue\n        db_id = idx_to_db.get(tid)\n        if db_id is not None and item.get(\"found\"):\n            values.append({\n                \"definition_id\": db_id,\n                \"param_value\": str(item.get(\"value\") or \"\"),\n                \"is_current\": 1,\n            })\n\n    payload = {\n        \"project_no\": project_no or \"\",\n        \"source_document\": original_filename or \"uploaded_document\",\n        \"detected_frames\": detected_frames or [],\n        \"values\": values,\n    }\n    return {\n        \"payload_json\": json.dumps(payload, ensure_ascii=False),\n        \"total_found\": len(values),\n        \"summary\": f\"提取完成：{len(values)} 个参数有值，架型={detected_frames}\",\n    }\n"
+        code_language: python3
+        desc: 解析提取结果并生成入库 JSON
+        outputs:
+          payload_json:
+            children: null
+            type: string
+          total_found:
+            children: null
+            type: number
+          summary:
+            children: null
+            type: string
+        selected: false
+        title: 解析并合并
+        type: code
+        variables:
+        - value_selector:
+          - '100008'
+          - text
+          variable: llm_text
+        - value_selector:
+          - '100007'
+          - params_json
+          variable: params_json
+        - value_selector:
+          - '100007'
+          - project_no
+          variable: project_no
+        - value_selector:
+          - '100007'
+          - original_filename
+          variable: original_filename
+        - value_selector:
+          - '100007'
+          - detected_frames
+          variable: detected_frames
+      height: 54
+      id: '100009'
+      position:
+        x: 2140
+        y: 320
+      positionAbsolute:
+        x: 2140
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data:
+          - key: ''
+            type: text
+            value: '{{#100009.payload_json#}}'
+          type: raw-text
+        desc: 批量入库
+        headers: 'Content-Type: application/json'
+        method: post
+        params: ''
+        selected: false
+        timeout:
+          max_connect_timeout: 30
+          max_read_timeout: 120
+          max_write_timeout: 60
+        title: 批量入库
+        type: http-request
+        url: '{{#env.API_BASE_URL#}}/api/v1/parameter-values/bulk'
+        variables: []
+      height: 90
+      id: '100010'
+      position:
+        x: 2440
+        y: 320
+      positionAbsolute:
+        x: 2440
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - '100009'
+          - summary
+          variable: summary
+        - value_selector:
+          - '100009'
+          - total_found
+          variable: total_found
+        - value_selector:
+          - '100010'
+          - body
+          variable: insert_response
+        selected: false
+        title: 结束
+        type: end
+      height: 90
+      id: '100011'
+      position:
+        x: 2740
+        y: 320
+      positionAbsolute:
+        x: 2740
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.6
